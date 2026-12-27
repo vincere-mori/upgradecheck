@@ -64,7 +64,7 @@ export function format(report: Report) {
   for (const result of report.scenarios) {
     output.push("", "[" + result.status.toUpperCase() + "] " + result.name)
     for (const c of result.counts)
-      output.push("  " + c.storage + " " + c.name + ": " + c.before + " >> " + c.after)
+      output.push("  " + c.storage + " " + c.name + (c.target ? " >> " + c.target : "") + ": " + c.before + " >> " + c.after)
     for (const issue of result.issues) output.push("  [" + issue.code + "] " + issue.message)
     for (const source of result.sources) output.push("  Source hint: " + source)
   }

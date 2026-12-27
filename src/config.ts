@@ -68,8 +68,17 @@ export async function loadConfig(file?: string): Promise<Config> {
     }
     if (s.ignoreKeys !== undefined && !stringList(s.ignoreKeys))
       throw new Error(s.name + ": ignoreKeys must be an array of keys")
+    const renamed = s.renameKeys
+    if (renamed !== undefined) {
+      if (!renamed || typeof renamed !== "object" || Array.isArray(renamed) || !stringList(Object.values(renamed)))
+        throw new Error(s.name + ": renameKeys must map old keys to new keys")
+      const targets = Object.values(renamed)
+      if (new Set(targets).size !== targets.length || [...Object.keys(renamed), ...targets].some(key => !key || s.ignoreKeys?.includes(key)))
+        throw new Error(s.name + ": renamed keys must have unique targets and cannot be ignored")
+    }
     if (s.collections !== undefined && !Array.isArray(s.collections))
       throw new Error(s.name + ": collections must be an array")
+    const paths = new Set<string>()
     for (const c of s.collections ?? []) {
       if (!c?.key || typeof c.key !== "string" || s.ignoreKeys?.includes(c.key))
         throw new Error(s.name + ": expected a non-ignored localStorage key")
@@ -78,6 +87,13 @@ export async function loadConfig(file?: string): Promise<Config> {
         throw new Error(s.name + ": collection path and id must be strings")
       if (c.required !== undefined && !stringList(c.required))
         throw new Error(s.name + ": required must be an array of fields")
+      if (c.toKey !== undefined && (typeof c.toKey !== "string" || !c.toKey || s.ignoreKeys?.includes(c.toKey)))
+        throw new Error(s.name + ": toKey must name a non-ignored localStorage key")
+      if (c.toPath !== undefined && typeof c.toPath !== "string")
+        throw new Error(s.name + ": toPath must be a string")
+      const source = JSON.stringify([c.key, c.path ?? ""])
+      if (paths.has(source)) throw new Error(s.name + ": duplicate collection " + c.key)
+      paths.add(source)
     }
   }
   return config

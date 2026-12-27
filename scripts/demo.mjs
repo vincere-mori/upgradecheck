@@ -1,7 +1,7 @@
 import { execFileSync, spawnSync } from "node:child_process"
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { basename, join } from "node:path"
+import { basename, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import assert from "node:assert/strict"
 
@@ -13,11 +13,17 @@ function check(expected) {
   const args = docker
     ? ["run", "--rm", "--init", "--shm-size=1g", "--mount", "type=bind,source=" + app + ",target=/app,readonly", "upgradecheck:local"]
     : [cli]
-  const result = spawnSync(docker ? "docker" : process.execPath, [...args, "--from", "main"], { cwd: app, encoding: "utf8" })
+  const html = process.argv.includes("--html")
+  const path = resolve(".upgradecheck", expected ? "broken.html" : "fixed.html")
+  if (html && docker) throw new Error("Run the HTML demo without --docker")
+  args.push("--from", "main")
+  if (html) args.push("--html", path, "--screenshots")
+  const result = spawnSync(docker ? "docker" : process.execPath, args, { cwd: app, encoding: "utf8" })
   if (result.error) throw result.error
   console.log(result.stdout)
   if (result.stderr) console.error(result.stderr)
   assert.equal(result.status, expected)
+  if (html) console.log(path)
   return result.stdout
 }
 

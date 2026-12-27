@@ -57,3 +57,33 @@ test("an invalid baseline cannot pass", () => {
   assert.equal(validateSeed(expenses([]), scenario)[0].code, "empty-collection")
   assert.equal(validateSeed(expenses([old[0], old[0]]), scenario)[0].code, "invalid-id")
 })
+
+test("renaming a store still checks every value in it", () => {
+  const rules = { renameKeys: { settings: "preferences" } }
+  const a = storage({ settings: { lang: "ru" } })
+  assert.deepEqual(compare(a, storage({ preferences: { lang: "ru" } }), rules).issues, [])
+  assert.equal(compare(a, a, rules).issues[0].code, "removed-key")
+  assert.equal(compare(a, storage({ preferences: { lang: "en" } }), rules).issues[0].code, "changed-value")
+})
+
+test("moving a collection across keys checks ids, fields and destination, even if the old key remains", () => {
+  const rules = { collections: [{ ...collection, toKey: "ledger", toPath: "data.rows" }] }
+  const after = storage({ ledger: { data: { rows: upgraded.toReversed() } } })
+  const result = compare(before, after, rules)
+  assert.deepEqual(result.issues, [])
+  assert.equal(result.counts[0].target, "ledger.data.rows")
+  assert.ok(compare(before, before, rules).issues.some(i => i.code === "missing-array"))
+  const noFields = storage({ ledger: { data: { rows: old } } })
+  assert.equal(compare(before, noFields, rules).issues[0].code, "missing-field")
+  const replacement = storage({ ledger: { data: { rows: [{...upgraded[0], id: 3}, upgraded[1]] } } })
+  assert.ok(compare(before, replacement, rules).issues.some(i => i.code === "missing-id"))
+})
+
+test("moving a nested collection to the root cannot hide a lost sibling", () => {
+  const a = storage({ app: { data: { items: old, currency: "EUR" } } })
+  const rules = { collections: [{ key: "app", path: "data.items", toKey: "rows", toPath: "" }] }
+  const b = storage({ rows: upgraded, app: { data: { currency: "EUR" } } })
+  assert.deepEqual(compare(a, b, rules).issues, [])
+  const issues = compare(a, storage({ rows: upgraded }), rules).issues
+  assert.ok(issues.some(i => i.message.includes("currency")))
+})

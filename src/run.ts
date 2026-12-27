@@ -9,8 +9,9 @@ import { build, snapshot } from "./project.js"
 import { changedLines, hints, type Report, type Result } from "./report.js"
 import { serve } from "./server.js"
 import { compare, readStorage, validateSeed } from "./storage.js"
+import type { Screens } from "./html.js"
 
-export async function run(config: Config, from: string, to?: string, headed = false): Promise<Report> {
+export async function run(config: Config, from: string, to?: string, headed = false, screens?: Map<string, Screens>): Promise<Report> {
   const temp = await mkdtemp(join(tmpdir(), "upgradecheck-"))
   let server: Awaited<ReturnType<typeof serve>> | undefined
   let browser: Browser | undefined
@@ -26,7 +27,8 @@ export async function run(config: Config, from: string, to?: string, headed = fa
 
     for (const scenario of config.scenarios) {
       server.use(oldRoot)
-      const seed = await visit(browser, server.origin, config, scenario)
+      const seed = await visit(browser, server.origin, config, scenario, undefined, !!screens)
+      screens?.set(scenario.name, { before: seed.screen })
       const before = seed.state && readStorage(seed.state, scenario)
       if (!seed.issues.length && before) seed.issues.push(...validateSeed(before, scenario))
       if (!seed.state || !before || seed.issues.length) {
@@ -37,7 +39,8 @@ export async function run(config: Config, from: string, to?: string, headed = fa
 
       newRoot ??= await build(current, config)
       server.use(newRoot)
-      const result = await visit(browser, server.origin, config, scenario, seed.state)
+      const result = await visit(browser, server.origin, config, scenario, seed.state, !!screens)
+      screens?.set(scenario.name, { before: seed.screen, after: result.screen, reload: result.reloadScreen })
       const issues = result.issues
       let counts: Result["counts"] = []
       if (result.state) {

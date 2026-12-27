@@ -1,0 +1,15 @@
+body { margin: 0; background: #f3f5f7; color: #142837; font: 23px/1.4 system-ui, sans-serif }
+main { width: min(960px, 90%); margin: 40px auto }
+header, section { display: flex; gap: 22px; align-items: center; justify-content: space-between }
+h1 { font-size: 40px; letter-spacing: -1px; margin: 0 }
+p { font-weight: 600; color: #345360 }
+section, ol, aside { border: 1px solid #d1dae3; background: white; margin: 26px 0; padding: 26px; border-radius: 16px }
+label { display: flex; gap: 22px; align-items: center; flex: 1; min-width: 0 }
+textarea { min-width: 0; flex: 1; padding: 10px; border: 1px solid #b4c6d4; border-radius: 9px; font: inherit }
+button { background: #106954; color: white; border: 0; border-radius: 9px; font: inherit; font-weight: 600; padding: 14px 34px; cursor: pointer }
+button:active { transform: scale(.97) }
+ol { padding: 0 26px; list-style-position: inside }
+li { padding: 15px 0; border-bottom: 1px solid #e4e9ed }
+li::marker { color: #657a89 }
+aside { text-align: center; padding: 70px 0; color: #607384 }
+@media (max-width: 700px) { header, section, label { flex-direction: column; align-items: stretch; gap: 8px } }

@@ -6,6 +6,7 @@
 
 Run the old app, add data through the UI, then open the new build with the same localStorage and IndexedDB.
 
+[![npm](https://img.shields.io/npm/v/upgradecheck?color=bb403a)](https://www.npmjs.com/package/upgradecheck)
 [![Tests](https://github.com/vincere-mori/upgradecheck/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/vincere-mori/upgradecheck/actions/workflows/test.yml)
 [![Node.js](https://img.shields.io/badge/Node.js-22.18%2B-397b49)](https://nodejs.org/)
 [![Playwright](https://img.shields.io/badge/Playwright-Chromium-3563a4)](https://playwright.dev/)
@@ -116,6 +117,39 @@ Each scenario starts with its own browser state. The config comes from your curr
 - `ignoreKeys: ["lastSeen"]` excludes a volatile localStorage key. An intentional rename still looks like a removal. Check the new representation explicitly in `verify`.
 
 </details>
+
+## Moving stored data
+
+A new key is safe only if the old records reach it. When you move the array from `expenses.transactions` to `ledger.entries`, add the mapping to the scenario that seeds the old app.
+
+```js
+{
+  name: "move expenses",
+  renameKeys: { settings: "preferences" },
+  collections: [{
+    key: "expenses",
+    path: "transactions",
+    toKey: "ledger",
+    toPath: "entries",
+    id: "id",
+    required: ["categoryId"]
+  }]
+}
+```
+
+Use `renameKeys` for a whole localStorage key. Use `toKey` and `toPath` for one collection. Set `toPath: ""` for a root array. The check reads the destination even if the source still exists. Other properties on the old object are still checked. Zustand paths are relative to `state`.
+
+## HTML report
+
+```sh
+npx upgradecheck --from main --scenario "expense history" --html .upgradecheck/report.html --screenshots
+```
+
+Open the file directly, even offline. Click a screenshot to enlarge it. Omit `--scenario` to run all scenarios, or combine `--html` with `--json` for a separate machine-readable report. Images are embedded only with `--screenshots` and can include visible user data.
+
+<img src="https://raw.githubusercontent.com/vincere-mori/upgradecheck/main/assets/report.png" width="860" alt="HTML report comparing the previous build, first open and reload">
+
+Try `npm run demo -- --html` in this repository to generate `.upgradecheck/broken.html` and `.upgradecheck/fixed.html`. Check the installed CLI with `npx upgradecheck --version`.
 
 ## CI and agents
 

@@ -6,6 +6,7 @@
 
 Создай данные через интерфейс старой версии и открой новую с теми же localStorage и IndexedDB.
 
+[![npm](https://img.shields.io/npm/v/upgradecheck?color=bb403a)](https://www.npmjs.com/package/upgradecheck)
 [![Tests](https://github.com/vincere-mori/upgradecheck/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/vincere-mori/upgradecheck/actions/workflows/test.yml)
 [![Node.js](https://img.shields.io/badge/Node.js-22.18%2B-397b49)](https://nodejs.org/)
 [![Playwright](https://img.shields.io/badge/Playwright-Chromium-3563a4)](https://playwright.dev/)
@@ -116,6 +117,39 @@ export default {
 - `ignoreKeys: ["lastSeen"]` исключает из сравнения изменчивый ключ localStorage. Переименование ключа выглядит как удаление. При смене формата явно проверь результат через `verify`.
 
 </details>
+
+## Перенос данных
+
+Допустим, массив расходов переехал из `expenses.transactions` в `ledger.entries`. Добавь в сценарий, который создаёт расходы, имена новых ключей и путь к массиву.
+
+```js
+{
+  name: "move expenses",
+  renameKeys: { settings: "preferences" },
+  collections: [{
+    key: "expenses",
+    path: "transactions",
+    toKey: "ledger",
+    toPath: "entries",
+    id: "id",
+    required: ["categoryId"]
+  }]
+}
+```
+
+Для переименования целого ключа localStorage есть `renameKeys`. Для переноса одного массива укажи `toKey` и `toPath`. Если массив теперь лежит в корне ключа, задай `toPath: ""`. Проверка читает данные по новому адресу, даже когда старый ключ остался. Остальные поля по-прежнему проверяются. В Zustand пути отсчитываются от `state`.
+
+## HTML-отчёт
+
+```sh
+npx upgradecheck --from main --scenario "expense history" --html .upgradecheck/report.html --screenshots
+```
+
+Файл открывается без сервера и интернета. Нажми на снимок, чтобы увеличить его. Без `--scenario` выполнятся все сценарии. Можно добавить `--json`, тогда в stdout отдельно попадёт отчёт для агента. Скриншоты встраиваются только с флагом `--screenshots`. На них могут быть видны данные пользователя.
+
+<img src="https://raw.githubusercontent.com/vincere-mori/upgradecheck/main/assets/report.png" width="860" alt="Сравнение старой версии, первого запуска и перезагрузки в HTML-отчёте">
+
+В этом репозитории команда `npm run demo -- --html` создаст `.upgradecheck/broken.html` и `.upgradecheck/fixed.html`. Узнать версию CLI можно командой `npx upgradecheck --version`.
 
 ## CI и агенты
 

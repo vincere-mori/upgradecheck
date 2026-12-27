@@ -3,6 +3,8 @@ import type { Page } from "playwright"
 export interface Collection {
   key: string
   path?: string
+  toKey?: string
+  toPath?: string
   id?: string
   required?: string[]
 }
@@ -14,6 +16,7 @@ export interface Scenario {
   seed?: (page: Page) => Promise<void>
   verify?: (page: Page) => Promise<void>
   collections?: Collection[]
+  renameKeys?: Record<string, string>
   ignoreKeys?: string[]
 }
 

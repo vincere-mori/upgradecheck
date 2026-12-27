@@ -3,7 +3,7 @@ import type { Scenario } from "./index.js"
 
 export type State = Awaited<ReturnType<BrowserContext["storageState"]>>
 export type Issue = { code: string; message: string; key?: string; field?: string }
-export type Count = { storage: "localStorage" | "IndexedDB"; name: string; before: number; after: number }
+export type Count = { storage: "localStorage" | "IndexedDB"; name: string; target?: string; before: number; after: number }
 
 interface Database {
   name: string
@@ -85,6 +85,26 @@ export function compare(before: Storage, after: Storage, scenario: Scenario) {
   const issues: Issue[] = []
   const seen = new Set<string>()
 
+  function newKey(key: string) {
+    const names = scenario.renameKeys
+    return names && Object.hasOwn(names, key) ? names[key]! : key
+  }
+
+  function collection(key: string, path: string) {
+    return scenario.collections?.find(c => c.key === key && (c.path ?? "") === path)
+  }
+
+  // a parent can disappear only when all its leaves are explicitly relocated
+  function relocated(value: unknown, key: string, path: string): boolean {
+    if (Array.isArray(value)) {
+      const rule = collection(key, path)
+      return rule?.toKey !== undefined || rule?.toPath !== undefined
+    }
+    if (!object(value)) return false
+    const fields = Object.entries(value)
+    return fields.length > 0 && fields.every(([k, v]) => relocated(v, key, path ? path + "." + k : k))
+  }
+
   function problem(code: string, key: string, message: string, field?: string) {
     if (seen.has(message) || issues.length >= 30) return
     seen.add(message)
@@ -92,12 +112,18 @@ export function compare(before: Storage, after: Storage, scenario: Scenario) {
   }
 
   function visit(old: unknown, next: unknown, key: string, path: string, db = false) {
-    const name = (db ? "IndexedDB " : "") + key + (path ? "." + path : "")
+    const source = key + (path ? "." + path : "")
+    const rule = !db && Array.isArray(old) ? collection(key, path) : undefined
+    const targetKey = db ? key : rule?.toKey ?? newKey(key)
+    const targetPath = rule?.toPath ?? path
+    const target = targetKey + (targetPath ? "." + targetPath : "")
+    const name = (db ? "IndexedDB " : "") + target
     if (Array.isArray(old)) {
+      if (rule) next = get(after.local.get(targetKey), targetPath)
       const rows = Array.isArray(next) ? next : []
-      const rule = !db && scenario.collections?.find(c => c.key === key && (c.path ?? "") === path)
       if (!path.includes("[]"))
-        counts.push({ storage: db ? "IndexedDB" : "localStorage", name: path ? key + "." + path : key,
+        counts.push({ storage: db ? "IndexedDB" : "localStorage", name: source,
+          ...(source === target ? {} : { target }),
           before: old.length, after: rows.length })
       if (!Array.isArray(next))
         problem("missing-array", key, name + " is missing or is no longer an array")
@@ -128,7 +154,8 @@ export function compare(before: Storage, after: Storage, scenario: Scenario) {
       if (missing && id && rows.length >= old.length)
         problem("missing-id", key, name + ": " + missing + " original record(s) missing by " + id, id)
     } else if (object(old)) {
-      if (!object(next)) problem("missing-object", key, name + " is missing or changed type")
+      if (!object(next) && (db || !relocated(old, key, path)))
+        problem("missing-object", key, name + " is missing or changed type")
       for (const [field, value] of Object.entries(old)) {
         const current = object(next) && Object.hasOwn(next, field) ? next[field] : undefined
         visit(value, current, key, path ? path + "." + field : field, db)
@@ -140,8 +167,10 @@ export function compare(before: Storage, after: Storage, scenario: Scenario) {
   }
 
   for (const [key, value] of before.local) {
-    if (!after.local.has(key)) problem("removed-key", key, "Removed localStorage key: " + key)
-    visit(value, after.local.get(key), key, "")
+    const target = newKey(key)
+    if (!after.local.has(target) && !relocated(value, key, ""))
+      problem("removed-key", key, "Missing localStorage key: " + target)
+    visit(value, after.local.get(target), key, "")
   }
   for (const [key, rows] of before.stores) {
     if (!after.stores.has(key)) problem("removed-store", key, "Removed IndexedDB store: " + key)

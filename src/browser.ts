@@ -20,7 +20,7 @@ async function invoke(hook: (page: Page) => Promise<void>, page: Page, timeout: 
   }
 }
 
-export async function visit(browser: Browser, origin: string, config: Config, scenario: Scenario, previous?: State) {
+export async function visit(browser: Browser, origin: string, config: Config, scenario: Scenario, previous?: State, screenshots = false) {
   const url = new URL(scenario.path ?? "/", origin)
   if (url.origin !== origin) throw new Error("Scenario paths must stay on the local server")
   const timeout = config.timeoutMs ?? 8000
@@ -67,6 +67,13 @@ export async function visit(browser: Browser, origin: string, config: Config, sc
     }
 
     let stage = "open"
+    let screen: string | undefined
+    let reloadScreen: string | undefined
+    async function screenshot() {
+      if (!screenshots || page.isClosed() || !page.url().startsWith(origin + "/")) return
+      const image = await page.screenshot({ type: "jpeg", quality: 82, timeout: 3000 }).catch(() => undefined)
+      return image?.toString("base64")
+    }
     let state: State | undefined
     let reloaded: State | undefined
     try {
@@ -79,11 +86,13 @@ export async function visit(browser: Browser, origin: string, config: Config, sc
       }
       stage = "capture"
       state = await capture()
+      screen = await screenshot()
       if (previous) {
         stage = "reload"
         await page.reload({ waitUntil: "load" })
         await ready()
         reloaded = await capture()
+        reloadScreen = await screenshot()
         if (scenario.verify) {
           stage = "verify"
           await invoke(scenario.verify, page, timeout)
@@ -91,10 +100,12 @@ export async function visit(browser: Browser, origin: string, config: Config, sc
       }
     } catch (error) {
       add(stage + "-error", message(error))
+      if (stage === "reload") reloadScreen ??= await screenshot()
+      else screen ??= await screenshot()
       if (stage !== "capture" && !page.isClosed() && page.url().startsWith(origin + "/"))
         state ??= await capture()
     }
-    return { issues, state, reloaded }
+    return { issues, state, reloaded, screen, reloadScreen }
   } finally {
     await context.close()
   }

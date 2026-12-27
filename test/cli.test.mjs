@@ -113,3 +113,45 @@ test("init refuses to overwrite a scenario", t => {
   assert.equal(run("init").status, 2)
   assert.equal(readFileSync(join(cwd, "upgradecheck.config.mjs"), "utf8"), "existing")
 })
+
+test("one selected scenario can emit HTML and JSON without leaking screenshots to stdout", t => {
+  const { write, cwd, check, run } = fixture(t)
+  write("index.html", `<main>V2</main><script>
+    if (localStorage.history) localStorage.ledger = JSON.stringify({ entries: JSON.parse(localStorage.history) })
+    localStorage.removeItem("history")
+  </script>`)
+  const name = "migration <script>alert(1)</script>"
+  write("upgradecheck.config.mjs", `export default {
+    settleMs: 15,
+    scenarios: [{ name: "other" }, {
+      name: ${JSON.stringify(name)},
+      seed: page => page.evaluate(() => localStorage.history = '[{"id":1,"text":"do-not-print"}]'),
+      collections: [{ key: "history", toKey: "ledger", toPath: "entries" }]
+    }]
+  }`)
+  const args = ["--scenario", name, "--html", "reports/check.html"]
+  const report = check(0, ...args, "--screenshots")
+  assert.equal(report.scenarios.length, 1)
+  assert.equal(report.scenarios[0].counts[0].target, "ledger.entries")
+  assert.doesNotMatch(JSON.stringify(report), /base64|do-not-print/)
+  const file = join(cwd, "reports/check.html")
+  const html = readFileSync(file, "utf8")
+  assert.equal(html.match(/data:image\/jpeg;base64,/g)?.length, 3)
+  assert.doesNotMatch(html, /<script>|do-not-print/)
+  assert.match(html, /&lt;script&gt;/)
+  check(0, ...args)
+  assert.doesNotMatch(readFileSync(file, "utf8"), /data:image/)
+  assert.match(check(2, "--scenario", "typo").message, /Unknown scenario/)
+  assert.match(check(2, "--screenshots").message, /requires --html/)
+  assert.equal(run("--version").stdout.trim(), JSON.parse(readFileSync(new URL("../package.json", import.meta.url))).version)
+})
+
+test("an output path cannot replace the app's index.html", t => {
+  const { write, cwd, check } = fixture(t)
+  write("upgradecheck.config.mjs", `export default { settleMs: 10, scenarios: [{
+    name: "theme", seed: page => page.evaluate(() => localStorage.theme = "dark")
+  }] }`)
+  const original = readFileSync(join(cwd, "index.html"), "utf8")
+  assert.match(check(2, "--html", "index.html").message, /Refusing to overwrite/)
+  assert.equal(readFileSync(join(cwd, "index.html"), "utf8"), original)
+})
