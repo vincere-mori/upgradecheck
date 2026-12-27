@@ -19,6 +19,8 @@
   "types": "./dist/index.d.ts",
   "files": [
     "dist",
+    "README.ru.md",
+    "assets/demo.svg",
     "examples/expenses/upgradecheck.config.mjs"
   ],
   "engines": {

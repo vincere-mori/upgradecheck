@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 388" width="900" height="388" role="img" aria-labelledby="title desc">
+  <title id="title">UpgradeCheck expense history demo</title>
+  <desc id="desc">In the first run, 127 transactions are lost in src/store.js. After the migration is fixed, all 127 survive.</desc>
+  <rect x=".75" y=".75" width="898.5" height="386.5" rx="15" fill="#0d141d" stroke="#2e3c4e" stroke-width="1.5"/>
+  <path d="M1 52H899 M28 270H872" stroke="#273748"/>
+  <g font-family="ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace" font-size="19" fill="#dce6f1">
+    <g font-size="16" fill="#a9bbce">
+      <path d="M28 20l7 6-7 6m13 0h9" stroke="#76d8c5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <text x="62" y="32" font-weight="bold" fill="#e6eef8">upgradecheck</text>
+      <text x="870" y="32" text-anchor="end">expenses   1.4.2 &gt;&gt; 1.5.0</text>
+    </g>
+    <text x="28" y="91"><tspan fill="#76d8c5">$</tspan> npx upgradecheck --from <tspan fill="#8fcaff">main</tspan></text>
+    <rect x="26" y="112" width="848" height="35" rx="5" fill="#301f29"/>
+    <text x="38" y="136" font-weight="bold"><tspan fill="#ff9297">[FAILED]</tspan> expense history</text>
+    <text x="49" y="174">localStorage expenses.transactions: <tspan fill="#ff9297" font-weight="bold">127 &gt;&gt; 0</tspan></text>
+    <text x="49" y="201" font-size="18"><tspan fill="#ff9297">[verify-error]</tspan> Expected 127 visible transactions, found 0</text>
+    <text x="49" y="226" font-size="18"><tspan fill="#ff9297">[data-loss]</tspan> expenses.transactions lost 127 record(s)</text>
+    <text x="49" y="251" font-size="18" fill="#abbed0">Source hint: <tspan fill="#8fcaff">src/store.js:14</tspan></text>
+    <text x="28" y="299" font-size="16" fill="#a9bbce"># rerun after fixing migrate()</text>
+    <rect x="26" y="312" width="848" height="35" rx="5" fill="#112e2b"/>
+    <text x="38" y="336" font-weight="bold"><tspan fill="#79e2b2">[PASSED]</tspan> expense history</text>
+    <text x="49" y="372">localStorage expenses.transactions: <tspan fill="#79e2b2" font-weight="bold">127 &gt;&gt; 127</tspan></text>
+  </g>
+</svg>
