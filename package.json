@@ -1,0 +1,40 @@
+{
+  "name": "upgradecheck",
+  "version": "0.1.0",
+  "description": "Check browser data and UI across Git revisions with Playwright",
+  "license": "MIT",
+  "author": "vincere-mori",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vincere-mori/upgradecheck.git"
+  },
+  "keywords": ["playwright", "migration", "localstorage", "indexeddb", "zustand", "regression-testing"],
+  "type": "module",
+  "bin": {
+    "upgradecheck": "dist/cli.js"
+  },
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "examples/expenses/upgradecheck.config.mjs"
+  ],
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "build": "tsc",
+    "prepack": "npm run build",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "demo": "npm run build && node scripts/demo.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.60.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "typescript": "^5.9.3"
+  }
+}
